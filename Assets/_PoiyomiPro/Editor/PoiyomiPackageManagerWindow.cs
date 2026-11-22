@@ -451,6 +451,10 @@ namespace Poiyomi.Pro
             {
                 SetStatus("Cancelled. Nothing was changed.");
             }
+            catch (PoiyomiInstallBlockedException e)
+            {
+                SetStatus(e.Message);
+            }
             catch (PoiyomiAuthException e)
             {
                 SetStatus(e.Message);
@@ -537,7 +541,10 @@ namespace Poiyomi.Pro
             if (!PoiyomiPackageInstaller.ProInstalled)
             {
                 // A cancelled or failed login shouldn't reopen the browser on every recompile
-                var marker = Path.Combine(PoiyomiPackageInstaller.PackageDir(PoiyomiPackageInstaller.PRO_ID), "Editor", ".download_started");
+                var proDir = PoiyomiPackageInstaller.PackageDir(PoiyomiPackageInstaller.PRO_ID);
+                var marker = PoiyomiPackageInstaller.IsLocalCheckout
+                    ? Path.Combine(proDir, ".download_started")
+                    : Path.Combine(proDir, "Editor", ".download_started");
                 if (File.Exists(marker) || !Directory.Exists(Path.GetDirectoryName(marker)))
                     return;
 

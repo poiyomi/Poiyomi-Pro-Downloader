@@ -10,7 +10,11 @@ param(
     [switch]$AllowDebugBuild,
 
     # Explicit opt-in: rebuilding older versions keeps their standalone dependency.
-    [switch]$BundleThryEditor
+    [switch]$BundleThryEditor,
+
+    # Also writes the stamped package.json and installer to the source, so the release tag
+    # matches the zip. Git-based package managers such as Basis install from the tag.
+    [switch]$StampSource
 )
 
 $packageName = "com.poiyomi.pro"
@@ -58,6 +62,9 @@ Get-ChildItem -Path $editorSrc -File | ForEach-Object {
         }
         $content = $content -replace $bundlePattern, "public static readonly bool BUNDLE_THRY_EDITOR = $bundleLiteral;"
         Set-Content -Path $destPath -Value $content -NoNewline
+        if ($StampSource) {
+            Set-Content -Path $_.FullName -Value $content -NoNewline
+        }
         Write-Host "  - Updated PoiyomiProInstaller.cs with version $TargetVersion" -ForegroundColor Green
     }
     else {
@@ -73,6 +80,9 @@ if ($BundleThryEditor) {
     $packageJson.legacyPackages = @(@($packageJson.legacyPackages) + 'com.poiyomi.thryeditor' | Select-Object -Unique)
 }
 $packageJson | ConvertTo-Json -Depth 10 | Set-Content -Path (Join-Path $tempDir "package.json") -NoNewline
+if ($StampSource) {
+    Copy-Item (Join-Path $tempDir "package.json") "package.json" -Force
+}
 Write-Host "  - Set package version to $TargetVersion" -ForegroundColor Green
 
 # Create the VPM zip package. Debug builds get their own filename so one can never be

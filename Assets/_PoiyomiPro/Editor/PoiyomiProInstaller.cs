@@ -69,7 +69,7 @@ namespace Poiyomi.Pro
 
         // Bump when this package's code changes. A newer build on the listing replaces the
         // installed Editor folder at the end of the next install.
-        public const int MANAGER_BUILD = 2;
+        public const int MANAGER_BUILD = 3;
 
         // The first release with a URP package
         public const string MIN_URP_VERSION = "11.0.37";

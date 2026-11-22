@@ -47,8 +47,20 @@ jobs:
           BUNDLE_THRY_EDITOR: ${{ github.event.client_payload.bundleThryEditor || inputs.bundleThryEditor || false }}
         run: |
           $bundleThry = $env:BUNDLE_THRY_EDITOR -eq 'true'
-          .\build-package.ps1 -TargetVersion "${{ steps.version.outputs.VERSION }}" -BundleThryEditor:$bundleThry
-      
+          .\build-package.ps1 -TargetVersion "${{ steps.version.outputs.VERSION }}" -BundleThryEditor:$bundleThry -StampSource
+
+      - name: Tag a commit that matches the package
+        shell: pwsh
+        run: |
+          $tag = "v${{ steps.version.outputs.VERSION }}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --detach
+          git add package.json Assets/_PoiyomiPro/Editor/PoiyomiProInstaller.cs
+          git commit -m "Poiyomi Pro ${{ steps.version.outputs.VERSION }}"
+          git tag -f $tag
+          git push -f origin "refs/tags/$tag"
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:

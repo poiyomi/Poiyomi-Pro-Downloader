@@ -1,1 +1,8 @@
 /dist/
+
+# Shaders the Pro installer downloads into a git checkout (Basis Package Manager)
+/_PoiyomiShaders/
+/_PoiyomiShaders.meta
+/.poi-installed-files
+/.poi-installed-version
+/.download_started

@@ -36,6 +36,7 @@ namespace Poiyomi.Pro
 
         private const string SHADERS_FOLDER = "_PoiyomiShaders";
         private const string FILE_LIST = ".poi-installed-files";
+        private const string INSTALLED_VERSION_FILE = ".poi-installed-version";
 
         private static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         private static string VpmManifestPath => Path.Combine(ProjectRoot, "Packages", "vpm-manifest.json");
@@ -43,14 +44,47 @@ namespace Poiyomi.Pro
         // Temp is on the same drive as Packages, so staged files move into place without copying
         private static string WorkDir => Path.Combine(ProjectRoot, "Temp", "PoiyomiInstall");
 
-        public static string PackageDir(string id) => Path.Combine(ProjectRoot, "Packages", id);
+        private static UnityEditor.PackageManager.PackageInfo _proPackage;
+        private static bool _proPackageRead;
+
+        private static UnityEditor.PackageManager.PackageInfo ProPackage
+        {
+            get
+            {
+                if (!_proPackageRead)
+                {
+                    _proPackage = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(PoiyomiPackageInstaller).Assembly);
+                    _proPackageRead = true;
+                }
+                return _proPackage;
+            }
+        }
+
+        /// <summary>
+        /// Pro is a git checkout outside Packages/, as the Basis Package Manager installs it. That
+        /// package manager owns package.json and this code, so only the shaders are changed here.
+        /// </summary>
+        public static bool IsLocalCheckout => ProPackage?.source == PackageSource.Local;
+
+        public static string PackageDir(string id)
+        {
+            return id == PRO_ID && IsLocalCheckout ? ProPackage.resolvedPath : Path.Combine(ProjectRoot, "Packages", id);
+        }
 
         /// <summary>A fresh stub from VCC has a package.json and no shaders yet.</summary>
         public static bool ProInstalled => Directory.Exists(Path.Combine(PackageDir(PRO_ID), SHADERS_FOLDER));
 
         public static string InstalledVersion(string id)
         {
-            return id == PRO_ID && !ProInstalled ? null : ReadPackageVersion(id);
+            if (id != PRO_ID)
+                return ReadPackageVersion(id);
+            if (!ProInstalled)
+                return null;
+            if (!IsLocalCheckout)
+                return ReadPackageVersion(id);
+
+            var path = Path.Combine(PackageDir(PRO_ID), INSTALLED_VERSION_FILE);
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
         }
 
         public static string ReadPackageVersion(string id)
@@ -92,6 +126,8 @@ namespace Poiyomi.Pro
         /// </summary>
         public static async Task InstallPro(string version, PoiyomiPackageListing listing, Action<string> status, CancellationToken cancel)
         {
+            ThrowIfReplacedPackagesInstalledElsewhere(listing?.Find(PRO_ID, version));
+
             if (PoiyomiProConfig.DEBUG_MODE == DebugMode.DryRunOffline)
             {
                 status($"[Dry run] Would request Poiyomi Pro {version}.");
@@ -126,6 +162,7 @@ namespace Poiyomi.Pro
         public static async Task ApplyProPackage(string packagePath, string version, PoiyomiPackageListing listing, Action<string> status, CancellationToken cancel = default)
         {
             var entry = listing?.Find(PRO_ID, version);
+            ThrowIfReplacedPackagesInstalledElsewhere(entry);
             var stripThry = entry != null ? entry.Dependencies.ContainsKey(THRY_ID) : !PoiyomiProConfig.BUNDLE_THRY_EDITOR;
             var packageDir = PackageDir(PRO_ID);
             var work = WorkDir;
@@ -310,7 +347,7 @@ namespace Poiyomi.Pro
         private static async Task<string> StageManagerUpdate(PoiyomiPackageListing listing)
         {
             var newest = listing?.Newest(PRO_ID);
-            if (newest == null)
+            if (newest == null || IsLocalCheckout)
                 return null;
 
             string zip = null;
@@ -353,6 +390,30 @@ namespace Poiyomi.Pro
             }
         }
 
+        /// <summary>
+        /// VCC removes the packages Pro replaces, and so does this installer for the ones in Packages/.
+        /// Ones another package manager added have to be removed there, or it would bring them back.
+        /// </summary>
+        private static void ThrowIfReplacedPackagesInstalledElsewhere(PoiyomiPackageVersion entry)
+        {
+            if (entry == null)
+                return;
+
+            var names = entry.LegacyPackages
+                .Where(id => id != PRO_ID)
+                .Select(id => UnityEditor.PackageManager.PackageInfo.FindForAssetPath($"Packages/{id}"))
+                .Where(info => info != null && info.source != PackageSource.Embedded)
+                .Select(info => info.displayName)
+                .ToList();
+
+            if (names.Count > 0)
+            {
+                var list = string.Join(" and ", names);
+                var pronoun = names.Count == 1 ? "it" : "them";
+                throw new PoiyomiInstallBlockedException($"Pro replaces {list}. Remove {pronoun} with the package manager that installed {pronoun}, then install Pro again.");
+            }
+        }
+
         private static void RemovePackageFiles(string id)
         {
             PoiyomiFolderSync.DeleteFolder(PackageDir(id));
@@ -368,6 +429,12 @@ namespace Poiyomi.Pro
 
         private static void WriteProManifest(string packageDir, string version, PoiyomiPackageVersion entry)
         {
+            if (IsLocalCheckout)
+            {
+                File.WriteAllText(Path.Combine(packageDir, INSTALLED_VERSION_FILE), version);
+                return;
+            }
+
             var path = Path.Combine(packageDir, "package.json");
             var manifest = JObject.Parse(File.ReadAllText(path));
 
@@ -422,5 +489,10 @@ namespace Poiyomi.Pro
             public PoiyomiPackageVersion Entry;
             public string StageDir;
         }
+    }
+
+    public class PoiyomiInstallBlockedException : Exception
+    {
+        public PoiyomiInstallBlockedException(string message) : base(message) { }
     }
 }
