@@ -60,12 +60,12 @@ namespace Poiyomi.Pro
 
         // Fallback version this installer targets - set at build time by build-package.ps1.
         // package.json takes priority over this, see TargetVersion.
-        public const string TARGET_VERSION = "latest";
+        public const string TARGET_VERSION = "11.0.51";
 
         // Stamped with the matching manifest migration policy by build-package.ps1.
         // Default false preserves standalone Thry for builds of older Pro releases.
         // Only used when the version isn't on the listing; the listing entry decides otherwise.
-        public static readonly bool BUNDLE_THRY_EDITOR = false;
+        public static readonly bool BUNDLE_THRY_EDITOR = true;
 
         // Bump when this package's code changes. A newer build on the listing replaces the
         // installed Editor folder at the end of the next install.
