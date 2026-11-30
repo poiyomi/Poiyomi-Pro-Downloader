@@ -12,6 +12,7 @@
   },
   "keywords": ["shaders", "vrchat", "poiyomi", "toon"],
   "changelogUrl": "https://www.poiyomi.com/changelog",
+  "documentationUrl": "https://www.poiyomi.com/intro",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   },
