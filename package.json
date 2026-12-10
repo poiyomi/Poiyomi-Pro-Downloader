@@ -1,7 +1,7 @@
 {
   "name": "com.poiyomi.pro",
   "displayName": "Poiyomi Pro",
-  "version": "0.0.0",
+  "version": "11.0.57",
   "description": "Poiyomi Pro shaders. Downloads after authenticating with Patreon ($10+ tier).",
   "unity": "2021.3",
   "unityRelease": "18f1",
@@ -10,20 +10,24 @@
     "email": "poiyomi@poiyomi.com",
     "url": "https://poiyomi.com"
   },
-  "keywords": ["shaders", "vrchat", "poiyomi", "toon"],
+  "keywords": [
+    "shaders",
+    "vrchat",
+    "poiyomi",
+    "toon"
+  ],
   "changelogUrl": "https://www.poiyomi.com/changelog",
   "documentationUrl": "https://www.poiyomi.com/intro",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   },
-  "vpmDependencies": {
-    "com.poiyomi.thryeditor": ">=2.73.5"
-  },
+  "vpmDependencies": {},
   "legacyFolders": {
     "Assets\\_PoiyomiShaders": ""
   },
   "legacyPackages": [
-    "com.poiyomi.toon"
+    "com.poiyomi.toon",
+    "com.poiyomi.thryeditor"
   ],
   "hideInEditor": false
 }
